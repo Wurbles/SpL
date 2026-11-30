@@ -23,6 +23,7 @@ using Content.Shared.PowerCell;
 using Content.Shared.PowerCell.Components;
 using Content.Shared._Starlight.Abstract.Extensions;
 using Robust.Shared.Timing;
+using Content.Shared._SpL.Components;
 #endregion
 
 namespace Content.Shared.Weapons.Reflect;
@@ -40,6 +41,8 @@ public sealed partial class ReflectSystem : EntitySystem
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private readonly ILogManager _logManager = default!;
+    private ISawmill _sawmill = default!;
 
     #region Starlight
     [Dependency] private readonly PowerCellSystem _powerCell = default!;
@@ -64,6 +67,8 @@ public sealed partial class ReflectSystem : EntitySystem
 
     private void OnReflectUserCollide(Entity<ReflectComponent> ent, ref ProjectileReflectAttemptEvent args)
     {
+        _sawmill = _logManager.GetSawmill("u");
+        _sawmill.Error("OnReflectUserCollide");
         if (args.Cancelled)
             return;
 
@@ -76,6 +81,8 @@ public sealed partial class ReflectSystem : EntitySystem
 
     private void OnReflectUserHitscan(Entity<ReflectComponent> ent, ref HitScanReflectAttemptEvent args)
     {
+        _sawmill = _logManager.GetSawmill("u");
+        _sawmill.Error("OnReflectUserHitscan");
         if (args.Reflected)
             return;
 
@@ -91,6 +98,8 @@ public sealed partial class ReflectSystem : EntitySystem
 
     private void OnReflectCollide(Entity<ReflectComponent> ent, ref ProjectileReflectAttemptEvent args)
     {
+        _sawmill = _logManager.GetSawmill("u");
+        _sawmill.Error("OnReflectCollide");
         if (args.Cancelled)
             return;
 
@@ -100,6 +109,8 @@ public sealed partial class ReflectSystem : EntitySystem
 
     private void OnReflectHitscan(Entity<ReflectComponent> ent, ref HitScanReflectAttemptEvent args)
     {
+        _sawmill = _logManager.GetSawmill("u");
+        _sawmill.Error("OnReflectHitscan");
         if (args.Reflected)
             return;
 
@@ -211,6 +222,10 @@ public sealed partial class ReflectSystem : EntitySystem
         [NotNullWhen(true)] out Vector2? newDirection)
     {
         newDirection = null; //Starlight
+        if ((reflector.Comp.Reflects & hitscanReflectType) == 0x0 ||
+            !_toggle.IsActivated(reflector.Owner))
+            return false;
+
         if ((reflector.Comp.Reflects & hitscanReflectType) == 0x0 ||
             !_toggle.IsActivated(reflector.Owner))
             return false;

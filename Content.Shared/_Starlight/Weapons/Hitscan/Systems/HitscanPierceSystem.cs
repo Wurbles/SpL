@@ -1,8 +1,11 @@
+using Content.Shared._SpL.Components;
+using Content.Shared._Starlight.Combat.Ranged.Pierce;
+using Content.Shared._Starlight.Weapon;
 using Content.Shared.Actions;
 using Content.Shared.Armor;
 using Content.Shared.Cuffs.Components;
-using Content.Shared.Damage.Components;
 using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.DoAfter;
 using Content.Shared.Inventory;
 using Content.Shared.Starlight.Antags.Abductor;
@@ -10,8 +13,6 @@ using Content.Shared.Starlight.Medical.Surgery;
 using Content.Shared.Weapons.Hitscan.Components;
 using Content.Shared.Weapons.Hitscan.Events;
 using Content.Shared.Weapons.Melee.Events;
-using Content.Shared._Starlight.Combat.Ranged.Pierce;
-using Content.Shared._Starlight.Weapon;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -21,7 +22,8 @@ namespace Content.Server._Starlight.Combat.Ranged;
 public sealed partial class PierceSystem : EntitySystem
 {
     [Dependency] private readonly IRobustRandom _rand = default!;
-
+    [Dependency] private readonly ILogManager _logManager = default!;
+    private ISawmill _sawmill = default!;
     private EntityQuery<HitscanReflectComponent> _reflectQuery;
 
     public override void Initialize()
@@ -36,32 +38,49 @@ public sealed partial class PierceSystem : EntitySystem
 
     private void OnHitscanHit(Entity<HitscanPierceComponent> hitscan, ref HitscanRaycastFiredEvent args)
     {
+        _sawmill = _logManager.GetSawmill("u");
         var data = args.Data;
 
-        if (hitscan.Comp.Chance <= 0 || data.HitEntity == null)
+        if (data.HitEntity == null)
             return;
-        
-        if (hitscan.Comp.Chance < 1 && !_rand.Prob(hitscan.Comp.Chance))
-            return;
+        bool wallhax = TryComp(data.Gun, out WallHaxComponent? comp);
+        int maxRef = 10;
+        var random = 0f;
+        // SpL: Always pierce with wallbang component.
+        if (!wallhax)
+        {
+            if (hitscan.Comp.Chance <= 0)
+                return;
+            if (hitscan.Comp.Chance < 1 && !_rand.Prob(hitscan.Comp.Chance))
+                return;
 
-        // If we're at our maximum recursion depth, don't try to pierce
-        if (!_reflectQuery.TryComp(hitscan.Owner, out var reflect) || reflect.CurrentReflections > reflect.MaxReflections)
-            return;
+            // If we're at our maximum recursion depth, don't try to pierce
+            if (!_reflectQuery.TryComp(hitscan.Owner, out var reflect) || reflect.CurrentReflections > reflect.MaxReflections)
+                return;
 
-        var ev = new HitScanPierceAttemptEvent(hitscan.Comp.PierceLevel, true);
-        RaiseLocalEvent(data.HitEntity.Value, ref ev);
+            var ev = new HitScanPierceAttemptEvent(hitscan.Comp.PierceLevel, true);
+            RaiseLocalEvent(data.HitEntity.Value, ref ev);
 
-        if (!ev.Pierced)
-            return;
+            if (!ev.Pierced)
+                return;
 
-        reflect.CurrentReflections++;
+            reflect.CurrentReflections++;
+
+            // Give it a little bit of swim
+            random = _rand.NextFloat(-hitscan.Comp.Deviation, hitscan.Comp.Deviation);
+        }
+        else
+        {
+            if (!_reflectQuery.TryComp(hitscan.Owner, out var reflect) || reflect.CurrentReflections > reflect.MaxReflections)
+                return;
+            var ev = new HitScanPierceAttemptEvent(hitscan.Comp.PierceLevel, true);
+            reflect.CurrentReflections++;
+            RaiseLocalEvent(data.HitEntity.Value, ref ev);
+        }
 
         var fromEffect = Transform(data.HitEntity.Value).Coordinates;
         if (Transform(data.HitEntity.Value).MapUid is { } hitMap && data.HitPosition is { } hitPosition)
             fromEffect = new EntityCoordinates(hitMap, hitPosition);
-
-        // Give it a little bit of swim
-        var random = _rand.NextFloat(-hitscan.Comp.Deviation, hitscan.Comp.Deviation);
 
         var dir = (data.ShotDirection.ToAngle() + random).ToVec(); // Starlight-edit
 

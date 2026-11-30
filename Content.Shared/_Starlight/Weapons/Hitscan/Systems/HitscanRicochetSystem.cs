@@ -32,9 +32,12 @@ public sealed partial class HitscanRicochetSystem : EntitySystem
     {
         var data = args.Data;
 
-        if (hitscan.Comp.Chance <= 0 || data.HitEntity == null || data.HitPosition == null)
+        if (data.HitEntity == null || data.HitPosition == null)
             return;
 
+        if (hitscan.Comp.Chance <= 0)
+            return;
+            
         // If we're at our maximum recursion depth, don't try to pierce
         if (!_reflectQuery.TryComp(hitscan.Owner, out var reflect) || reflect.CurrentReflections > reflect.MaxReflections)
             return;
@@ -56,8 +59,8 @@ public sealed partial class HitscanRicochetSystem : EntitySystem
         var hitFiredEvent = new HitscanTraceEvent
         {
             FromCoordinates = fromEffect,
-            ToCoordinates = fromEffect.Offset(ev.Dir), // Starlight-edit
-            ShotDirection = ev.Dir,
+            ToCoordinates = fromEffect.Offset(data.ShotDirection), // Starlight-edit
+            ShotDirection = data.ShotDirection,
             Gun = data.Gun,
             Shooter = data.HitEntity.Value,
             OutputTrace = data.OutputTrace,

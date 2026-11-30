@@ -12,7 +12,8 @@ using Content.Shared.Projectiles;
 using Robust.Shared.Physics.Events;
 using Robust.Shared.Player;
 using Content.Shared._Starlight.Camera; // Starlight | ES Screenshake
-
+using Content.Shared._SpL.Components;
+using Microsoft.Extensions.ObjectPool; // SpL
 namespace Content.Server.Projectiles;
 
 public sealed class ProjectileSystem : SharedProjectileSystem
@@ -38,14 +39,21 @@ public sealed class ProjectileSystem : SharedProjectileSystem
             || component.ProjectileSpent || component is { Weapon: null, OnlyCollideWhenShot: true })
             return;
 
+        // SpL: Do not spend projectiles with a wallbang component.
+        bool wallBang = component.Weapon != null && TryComp(component.Weapon, out WallHaxComponent? comp);
+
         var target = args.OtherEntity;
-        // it's here so this check is only done once before possible hit
-        var attemptEv = new ProjectileReflectAttemptEvent(uid, component, false);
-        RaiseLocalEvent(target, ref attemptEv);
-        if (attemptEv.Cancelled)
+
+        if (!wallBang)
         {
-            SetShooter(uid, component, target);
-            return;
+            // it's here so this check is only done once before possible hit
+            var attemptEv = new ProjectileReflectAttemptEvent(uid, component, false);
+            RaiseLocalEvent(target, ref attemptEv);
+            if (attemptEv.Cancelled)
+            {
+                SetShooter(uid, component, target);
+                return;
+            }
         }
 
         var ev = new ProjectileHitEvent(component.Damage * _damageableSystem.UniversalProjectileDamageModifier, target, component.Shooter);
@@ -67,7 +75,10 @@ public sealed class ProjectileSystem : SharedProjectileSystem
                 _color.RaiseEffect(Color.Red, new List<EntityUid> { target }, Filter.Pvs(target, entityManager: EntityManager));
             }
 
-            component.ProjectileSpent = !TryPenetrateByType((uid, component), damage, damageRequired); // Starlight
+            if (!wallBang)
+            {
+                component.ProjectileSpent = !TryPenetrateByType((uid, component), damage, damageRequired);
+            }
 
             if (Exists(component.Shooter)) // Starlight
                 _adminLogger.Add(LogType.BulletHit,
@@ -75,7 +86,9 @@ public sealed class ProjectileSystem : SharedProjectileSystem
                     $"Projectile {ToPrettyString(uid):projectile} shot by {ToPrettyString(component.Shooter!.Value):user} hit {otherName:target} and dealt {damage.GetTotal()} damage"); // Starlight
 
         }
-        else if (component.ProjectileType == ProjectileType.Solid) // Starlight: Solid projectiles are spent on first collision, even if dmg fails.
+        // Starlight: Solid projectiles are spent on first collision, even if dmg fails.
+        // SpL: Do not spend projectiles with a wallbang component.
+        else if (component.ProjectileType == ProjectileType.Solid && !wallBang) 
         {
             component.ProjectileSpent = true;
         }
