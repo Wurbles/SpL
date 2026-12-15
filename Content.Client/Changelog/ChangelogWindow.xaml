@@ -6,7 +6,7 @@
                     Stylesheet="Interface">
     <PanelContainer StyleClasses="BackgroundPanel" />
     <BoxContainer Orientation="Vertical">
-        <TabContainer Name="Tabs" Access="Public" HorizontalExpand="True" VerticalExpand="True" />
+        <TabContainer Name="Tabs" Access="Public" VerticalExpand="True"/>
         <PanelContainer StyleClasses="LowDivider" />
         <Label Name="VersionLabel" Access="Public" HorizontalAlignment="Right" StyleClasses="LabelSubText" Margin="4 0" />
     </BoxContainer>
