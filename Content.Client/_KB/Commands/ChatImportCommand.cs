@@ -20,7 +20,7 @@ public sealed class ImportChatCommand : LocalizedCommands
     private bool _currentlyExportingLogs = false;
     private ISawmill _sawmill = default!;
     public override string Command => "loadchatlog";
-    public override string Description => "uwu";
+    public override string Description => "Load chat and stuff, this is a work in progress and I'll write a better description later";
 
     public override async void Execute(IConsoleShell shell, string argStr, string[] args)
     {
@@ -41,14 +41,15 @@ public sealed class ImportChatCommand : LocalizedCommands
         var export = new StringBuilder();
         var reader = new StreamReader(file);
         var text = await reader.ReadToEndAsync();
-        var listbase = text.Split((char)10, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var listbase = text.Split('\n');
         var listsorted = new StringBuilder();
         for (var i = 0; i < listbase.Length - 1; i++)
         {
+            var line = listbase[i];
+            line = line.Replace("\\n", "\n");
             if (i % 2 == 0)
             {
-                _sawmill.Error(listbase[i]);
-                var ok = new List<string>(listbase[i].Split(':'));
+                var ok = new List<string>(line.Split(':'));
                 string col = "D3D3D3";
                 switch (ok[1])
                 {
@@ -78,7 +79,7 @@ public sealed class ImportChatCommand : LocalizedCommands
             }
             else
             {
-                listsorted.Append($"{listbase[i]}[/color]\n");
+                listsorted.Append($"{line}[/color]\n");
             }
         }
         string newtext = listsorted.ToString();
