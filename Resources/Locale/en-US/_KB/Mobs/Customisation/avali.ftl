@@ -1,0 +1,11 @@
+marking-AvaliEyesBigger = Avali Bigger Eyes
+marking-AvaliMask = Avali Face Tone
+marking-AvaliFluffyChest = Avali Chest Fluff
+marking-AvaliFluffyChestAlt = Avali Chest Fluff (Alt)
+marking-AvaliSocks = Avali Legs
+marking-AvaliPaws = Avali Paws
+marking-AvaliPaws-paws = Paws
+marking-AvaliPaws-pads = Pads
+marking-AvaliTypeOneFixed = (Type One, Fixed) Avali Striped Chest
+marking-AvaliTypeOneFixed-torso_primary = Primary
+marking-AvaliTypeOneFixed-torso_secondary = Secondary
