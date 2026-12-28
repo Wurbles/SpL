@@ -1,0 +1,57 @@
+- type: entity
+  abstract: true
+  parent: PaperDoor
+  id: FlipupCounterBase
+  description: A flip-up countertop. Fancy.
+  components:
+  - type: Climbable
+  - type: MixedFixtures
+  - type: SpriteFade
+  - type: Rotatable
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 55
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: Door
+    openDrawDepth: Objects
+    closedDrawDepth: Objects
+    canPry: false
+    occludes: false
+    changeAirtight: false
+    bumpOpen: false
+    clickOpen: true
+    canCrush: false
+    closeTimeOne: 0
+    closeTimeTwo: 0
+    openTimeOne: 0
+    openTimeTwo: 0
+    openingAnimationTime: 0
+    closingAnimationTime: 0
+    openSound:
+      path: /Audio/Effects/door_open.ogg
+    closeSound:
+      path: /Audio/Effects/door_close.ogg
+  - type: Occluder
+    enabled: false
+  - type: Airtight
+    airBlocked: false
+
+- type: entity
+  parent: FlipupCounterBase
+  id: TableCounterRetroWoodFlip
+  name: flip-up retro wood counter
+  components:
+  - type: Sprite
+    sprite: _KB/Structures/Surfaces/flipup_counter.rsi  
+    drawDepth: Objects
+    state: retrowood
+  - type: IconSmooth
+    key: counterretrowood
+    mode: NoSprite
